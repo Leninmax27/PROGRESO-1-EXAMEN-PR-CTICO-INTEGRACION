@@ -1,0 +1,226 @@
+openapi: 3.0.3
+
+info:
+  title: API de Pre-registros de Pacientes
+  description: API REST para consultar, validar y registrar pacientes pre-registrados en el Sistema de Admisiones.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Servidor local de pruebas
+
+paths:
+  /pre-registros/{patient_id}:
+    get:
+      summary: Consultar pre-registro de paciente
+      description: Permite consultar si un paciente se encuentra pre-registrado.
+      parameters:
+        - name: patient_id
+          in: path
+          required: true
+          description: Identificador del paciente.
+          schema:
+            type: string
+            example: PAC001
+      responses:
+        "200":
+          description: Paciente encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreRegistro"
+              example:
+                patient_id: PAC001
+                full_name: Carlos Mendoza
+                appointment_date: "2026-04-25"
+                insurance_code: IESS
+                status: PRE_REGISTRADO
+        "404":
+          description: Paciente no encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                message: Paciente no encontrado
+        "500":
+          description: Error interno del servidor.
+
+  /pre-registros/validar:
+    post:
+      summary: Validar pre-registro de paciente
+      description: Valida que los datos del paciente cumplan las reglas mínimas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreRegistroRequest"
+            example:
+              patient_id: PAC001
+              full_name: Carlos Mendoza
+              appointment_date: "2026-04-25"
+              insurance_code: IESS
+      responses:
+        "200":
+          description: Validación realizada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidacionResponse"
+              example:
+                valid: true
+                message: Pre-registro valido
+                data:
+                  patient_id: PAC001
+                  full_name: Carlos Mendoza
+                  appointment_date: "2026-04-25"
+                  insurance_code: IESS
+        "400":
+          description: Datos invalidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidacionErrorResponse"
+              example:
+                valid: false
+                message: El pre-registro contiene errores
+                errors:
+                  - appointment_date debe tener formato YYYY-MM-DD
+                  - insurance_code debe ser IESS, PRIVADO o NINGUNO
+        "500":
+          description: Error interno del servidor.
+
+  /pre-registros:
+    post:
+      summary: Crear nuevo pre-registro
+      description: Registra un nuevo paciente pre-registrado en el Sistema de Admisiones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreRegistroRequest"
+            example:
+              patient_id: PAC002
+              full_name: Ana Torres
+              appointment_date: "2026-04-28"
+              insurance_code: PRIVADO
+      responses:
+        "201":
+          description: Pre-registro creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreRegistroCreadoResponse"
+              example:
+                message: Pre-registro creado correctamente
+                data:
+                  patient_id: PAC002
+                  full_name: Ana Torres
+                  appointment_date: "2026-04-28"
+                  insurance_code: PRIVADO
+                  status: PRE_REGISTRADO
+        "400":
+          description: Datos invalidos.
+        "409":
+          description: El paciente ya se encuentra registrado.
+        "500":
+          description: Error interno del servidor.
+
+components:
+  schemas:
+    PreRegistroRequest:
+      type: object
+      required:
+        - patient_id
+        - full_name
+        - appointment_date
+        - insurance_code
+      properties:
+        patient_id:
+          type: string
+          example: PAC001
+        full_name:
+          type: string
+          example: Carlos Mendoza
+        appointment_date:
+          type: string
+          format: date
+          example: "2026-04-25"
+        insurance_code:
+          type: string
+          enum:
+            - IESS
+            - PRIVADO
+            - NINGUNO
+          example: IESS
+
+    PreRegistro:
+      type: object
+      properties:
+        patient_id:
+          type: string
+          example: PAC001
+        full_name:
+          type: string
+          example: Carlos Mendoza
+        appointment_date:
+          type: string
+          format: date
+          example: "2026-04-25"
+        insurance_code:
+          type: string
+          enum:
+            - IESS
+            - PRIVADO
+            - NINGUNO
+          example: IESS
+        status:
+          type: string
+          example: PRE_REGISTRADO
+
+    ValidacionResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Pre-registro valido
+        data:
+          $ref: "#/components/schemas/PreRegistroRequest"
+
+    ValidacionErrorResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: El pre-registro contiene errores
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - appointment_date debe tener formato YYYY-MM-DD
+            - insurance_code debe ser IESS, PRIVADO o NINGUNO
+
+    PreRegistroCreadoResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Pre-registro creado correctamente
+        data:
+          $ref: "#/components/schemas/PreRegistro"
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Paciente no encontrado
